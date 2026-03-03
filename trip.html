@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrailPack · 行程详情</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<header class="app-header">
+  <a href="index.html" class="btn-icon" title="返回" style="color:#fff;font-size:1.25rem">←</a>
+  <h1 id="page-trip-name">行程详情</h1>
+</header>
+
+<!-- ===== 统计摘要条（sticky）===== -->
+<div class="stats-bar" id="stats-bar" style="position:sticky;top:var(--header-h);z-index:90">
+  <div class="stats-bar-item">
+    <span class="label">总负重</span>
+    <span class="value" id="stat-weight">—</span>
+  </div>
+  <div class="stats-bar-item">
+    <span class="label">装备件数</span>
+    <span class="value" id="stat-count">—</span>
+  </div>
+  <div class="stats-bar-item">
+    <span class="label">总价值</span>
+    <span class="value" id="stat-price">—</span>
+  </div>
+</div>
+
+<!-- ===== Tab 导航 ===== -->
+<nav class="tab-nav" style="position:sticky;top:calc(var(--header-h) + var(--stats-h));z-index:89">
+  <button class="tab-btn active" data-tab="gear">🎒 装备</button>
+  <button class="tab-btn" data-tab="charts">📊 图表</button>
+  <button class="tab-btn" data-tab="share">🖼 分享</button>
+</nav>
+
+<!-- ===== Tab 内容区 ===== -->
+<main class="page-content" style="padding-top:16px">
+
+  <!-- 装备 Tab -->
+  <div id="tab-gear" class="tab-content">
+    <div id="group-list"></div>
+    <button class="add-group-btn" id="btn-add-group">
+      <span>＋</span> 新增分组
+    </button>
+  </div>
+
+  <!-- 图表 Tab -->
+  <div id="tab-charts" class="tab-content hidden">
+    <div class="chart-section">
+      <div class="chart-title">⚖️ 负重结构分布</div>
+      <div id="pie-empty" class="text-muted text-sm" style="text-align:center;padding:24px 0">暂无数据</div>
+      <div class="chart-container" style="height:280px;max-width:320px;margin:0 auto">
+        <canvas id="chart-pie"></canvas>
+      </div>
+    </div>
+    <div class="chart-section">
+      <div class="chart-title" style="display:flex;align-items:center;justify-content:space-between">
+        <span>🏋️ 最重装备排行（前10）</span>
+        <button class="btn btn-ghost btn-sm" id="btn-toggle-bar-sort">切换排序</button>
+      </div>
+      <div id="bar-empty" class="text-muted text-sm" style="text-align:center;padding:24px 0">暂无数据</div>
+      <div class="chart-container" style="height:280px">
+        <canvas id="chart-bar"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分享 Tab -->
+  <div id="tab-share" class="tab-content hidden">
+    <div class="share-options">
+      <button class="ratio-btn active" data-ratio="916">竖版 9:16</button>
+      <button class="ratio-btn" data-ratio="11">方形 1:1</button>
+    </div>
+    <div class="share-nickname-row">
+      <input type="text" id="share-nickname" placeholder="昵称（可选，显示在分享图底部）" maxlength="20" style="max-width:360px;margin:0 auto;display:block">
+    </div>
+    <div class="share-preview-wrap">
+      <div id="share-card" class="share-card-preview"></div>
+    </div>
+    <div style="text-align:center">
+      <button class="btn btn-primary" id="btn-gen-share">
+        ⬇️ 生成并下载图片
+      </button>
+      <p class="text-xs text-muted" style="margin-top:8px">图片将保存到您的下载文件夹</p>
+    </div>
+  </div>
+
+</main>
+
+<!-- 浮动按钮：在装备Tab显示 -->
+<button class="btn-fab" id="btn-add-gear" title="添加装备">＋</button>
+
+<!-- ===== 装备弹窗 ===== -->
+<div class="modal-overlay" id="modal-gear">
+  <div class="modal">
+    <div class="modal__header">
+      <h2 class="modal__title" id="gear-modal-title">添加装备</h2>
+      <button class="modal__close" data-close="modal-gear">✕</button>
+    </div>
+    <form id="form-gear" novalidate>
+      <input type="hidden" id="gear-id">
+      <div class="form-group">
+        <label class="form-label" for="gear-name">装备名称 <span class="required">*</span></label>
+        <input type="text" id="gear-name" name="name" placeholder="如：帐篷" maxlength="30" data-required>
+        <span class="form-error" data-err-for="name"></span>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="gear-weight">单件重量 (g) <span class="required">*</span></label>
+          <input type="number" id="gear-weight" name="weightPerUnit" placeholder="0" min="0" step="1" data-required>
+          <span class="form-error" data-err-for="weightPerUnit"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="gear-qty">数量 <span class="required">*</span></label>
+          <input type="number" id="gear-qty" name="quantity" value="1" min="1" step="1" data-required>
+          <span class="form-error" data-err-for="quantity"></span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="gear-price">单价 (元)</label>
+          <input type="number" id="gear-price" name="pricePerUnit" placeholder="0" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="gear-group-select">所属分组 <span class="required">*</span></label>
+          <select id="gear-group-select" name="groupId" data-required>
+            <option value="">请选择分组</option>
+          </select>
+          <span class="form-error" data-err-for="groupId"></span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="gear-note">备注</label>
+        <input type="text" id="gear-note" name="note" placeholder="可选" maxlength="50">
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn-secondary" data-close="modal-gear">取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== 分组弹窗 ===== -->
+<div class="modal-overlay" id="modal-group">
+  <div class="modal">
+    <div class="modal__header">
+      <h2 class="modal__title" id="group-modal-title">新增分组</h2>
+      <button class="modal__close" data-close="modal-group">✕</button>
+    </div>
+    <form id="form-group" novalidate>
+      <input type="hidden" id="group-id">
+      <div class="form-group">
+        <label class="form-label" for="group-name">分组名称 <span class="required">*</span></label>
+        <input type="text" id="group-name" name="name" placeholder="如：背包系统" maxlength="20" data-required>
+        <span class="form-error" data-err-for="name"></span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">选择图标</label>
+        <div id="icon-picker"></div>
+        <input type="hidden" id="group-icon" value="">
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn-secondary" data-close="modal-group">取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== 确认弹窗 ===== -->
+<div class="modal-overlay confirm-modal" id="modal-confirm">
+  <div class="modal" style="max-width:340px">
+    <div class="modal__header">
+      <h2 class="modal__title">确认操作</h2>
+      <button class="modal__close" id="btn-confirm-cancel">✕</button>
+    </div>
+    <div class="confirm-body" style="padding:8px 0 4px">
+      <p id="confirm-text"></p>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-confirm-cancel-2">取消</button>
+      <button type="button" class="btn btn-danger btn-sm" id="btn-confirm-ok">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 分享图渲染目标（隐藏）===== -->
+<div id="share-render-target" style="position:fixed;left:-9999px;top:0;pointer-events:none;"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1/Sortable.min.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/models.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/trip.js"></script>
+</body>
+</html>

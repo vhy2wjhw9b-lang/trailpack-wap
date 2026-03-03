@@ -1,0 +1,62 @@
+/* pages.css — 页面级样式 & 响应式 */
+
+/* ===== 首页 ===== */
+.page-content {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 20px 16px 100px;
+}
+
+/* ===== 行程详情页 Tab 内容区 ===== */
+.tab-content {
+  padding-top: 16px;
+  padding-bottom: 100px;
+  animation: fadeIn .15s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== 分享图预览：不同比例 ===== */
+.share-card-preview[data-ratio="11"] {
+  width: 280px;
+  min-height: 280px;
+}
+
+/* ===== 手机端小屏优化 ===== */
+@media (max-width: 480px) {
+  .page-content { padding: 12px 12px 100px; }
+  .app-header .logo { font-size: 1.125rem; }
+  .stats-bar-item .value { font-size: .875rem; }
+  .tab-btn { font-size: .875rem; padding: 10px 4px; }
+  .group-stats { display: none; }
+  .share-card-preview { width: 240px; }
+  .sc-trip-name { font-size: 1.0625rem; }
+}
+
+/* ===== 中屏：两栏图表 ===== */
+@media (min-width: 640px) {
+  #tab-charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  #tab-charts.hidden { display: none !important; }
+  #tab-charts .chart-section { margin-bottom: 0; }
+}
+
+/* ===== 平板/桌面优化 ===== */
+@media (min-width: 780px) {
+  .page-content { padding: 24px 24px 100px; }
+  .trip-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .share-preview-wrap { justify-content: flex-start; gap: 40px; flex-direction: row; align-items: flex-start; }
+  #tab-charts { grid-template-columns: 1fr 1fr; }
+}
+
+/* ===== 打印/无障碍 ===== */
+@media (prefers-reduced-motion: reduce) {
+  .tab-content, .modal, .toast { animation: none; transition: none; }
+}
